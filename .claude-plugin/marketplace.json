@@ -8,7 +8,7 @@
     {
       "name": "sandboxify",
       "source": "./plugins/sandboxify",
-      "version": "0.3.15",
+      "version": "0.3.16",
       "description": "Run Claude Code's commands in a Project sandbox on your team's Nodes instead of on your Workstation (Hybrid and Full mode). Needs the sandboxify CLI on PATH, paired with `sandboxify setup mcp`."
     }
   ]
