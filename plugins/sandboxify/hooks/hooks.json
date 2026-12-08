@@ -1,0 +1,28 @@
+{
+  "description": "sandboxify: route Bash to the Project sandbox (Hybrid mode), keep the agent in it (Full mode), and report the mode at session start",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Glob|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sandboxify hook pre-tool-use || { echo 'sandboxify: the sandboxify hook could not run (is the sandboxify CLI on PATH?); not run on the Workstation (fail closed). Tell the user; only they can fix or turn off the integration.' >&2; exit 2; }",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sandboxify hook session-start",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

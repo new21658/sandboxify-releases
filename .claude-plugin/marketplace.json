@@ -1,0 +1,15 @@
+{
+  "owner": {
+    "name": "sandboxify"
+  },
+  "description": "Sandboxify: run coding agents in isolated microVMs on your team's machines",
+  "name": "sandboxify",
+  "plugins": [
+    {
+      "name": "sandboxify",
+      "source": "./plugins/sandboxify",
+      "version": "0.3.15",
+      "description": "Run Claude Code's commands in a Project sandbox on your team's Nodes instead of on your Workstation (Hybrid and Full mode). Needs the sandboxify CLI on PATH, paired with `sandboxify setup mcp`."
+    }
+  ]
+}

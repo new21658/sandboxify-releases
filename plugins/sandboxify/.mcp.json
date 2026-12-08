@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sandboxify": {
+      "command": "sandboxify",
+      "args": ["mcp"]
+    }
+  }
+}
