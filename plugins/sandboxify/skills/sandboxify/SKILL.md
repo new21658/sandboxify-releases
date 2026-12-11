@@ -22,16 +22,19 @@ ends, the next command gets a new one. The session-start line tells you the curr
   `sandboxify run` yourself.
 - A few read-only commands stay on the Workstation: the **Host list** (`git`, `gh`,
   `ls`, `cat`, `grep`, `rg`, `head`, `tail`, `wc`, `pwd`, `which`, `echo`, `cd`, plus
-  anything the user added). Only a single, plain command stays there: anything with
-  `&&`, `;`, pipes, redirections or `$(…)` goes to the Sandbox, and so do git commands
+  anything the user added). A plain command stays there, and so does a list of them
+  joined by `&&`, `||`, `;` or `|` (`cd crates && git diff | head`) when every part is
+  on the Host list. Anything with redirections, `$(…)`, `$VAR`, a non-Host-list part,
+  or a `cd` out of the working folder followed by `git`/`gh` goes to the Sandbox, and
+  so do git commands
   that can run other programs or reach another repository (`git -C`, `git -c`, `clone`,
   `init`, `submodule`, `grep -O`, `--ext-diff`, …).
 - Pull-back never writes paths that can run code on the Workstation (`.git/`, `.envrc`,
   editor and agent settings, …). To change those, edit them with Edit/Write.
 - If something really must run on the Workstation (for example it needs the user's
   local tools or devices), prefix it with `SANDBOXIFY_HOST=1 `, e.g.
-  `SANDBOXIFY_HOST=1 make deploy`. The user is asked to approve it first. Use this
-  sparingly and say why.
+  `SANDBOXIFY_HOST=1 make deploy`. Claude Code's normal permission rules then apply to
+  it, as to any Workstation command. Use this sparingly and say why.
 
 ## Full mode
 
