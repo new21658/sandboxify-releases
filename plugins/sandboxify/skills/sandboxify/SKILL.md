@@ -1,6 +1,6 @@
 ---
 name: sandboxify
-description: How shell commands run in this project when the sandboxify plugin is on - auto-routing to the Project sandbox (Hybrid mode), Full mode with the sandboxify MCP tools, SANDBOXIFY_HOST=1, exit code 125 (fail closed) and /sandbox. Read it when a command was rewritten to `sandboxify run`, failed with exit 125, or was denied by sandboxify.
+description: How shell commands run in this project when the sandboxify plugin is on - auto-routing to the Project sandbox (Hybrid mode), running dev servers, workers, databases and tests in it (Port forwards, Local services, worktrees), Full mode with the sandboxify MCP tools, SANDBOXIFY_HOST=1, exit code 125 (fail closed) and /sandbox. Read it before starting a dev server or a test stack, and when a command was rewritten to `sandboxify run`, failed with exit 125, or was denied by sandboxify.
 user-invocable: false
 ---
 
@@ -35,6 +35,43 @@ ends, the next command gets a new one. The session-start line tells you the curr
   local tools or devices), prefix it with `SANDBOXIFY_HOST=1 `, e.g.
   `SANDBOXIFY_HOST=1 make deploy`. Claude Code's normal permission rules then apply to
   it, as to any Workstation command. Use this sparingly and say why.
+
+## Running a dev stack (Hybrid mode)
+
+Run tests, dev servers, workers and headless browsers **in the Project sandbox first**.
+Do not move a stack to the Workstation because it has servers, needs a database, or
+lives in a worktree: each of those works in the Sandbox.
+
+- **Worktrees.** A git worktree (for example under a gitignored `worktrees/` folder) is
+  a project of its own with its own Project sandbox. `cd worktrees/x && bun test` runs
+  in that worktree's Sandbox automatically, and so does every command once the Bash
+  cwd is inside it (`cd worktrees/x` alone stays on the Workstation and moves the cwd).
+- **Servers and workers.** Start each one with the Bash tool's `run_in_background`, not
+  with `&` or `nohup`. While it runs, the Sandbox stays up (no Idle timeout) and every
+  port it listens on is forwarded to the Workstation's `localhost` (a line such as
+  `→ localhost:3023 forwards port 3023 in the Sandbox` says which port; it may be the
+  next free one). A browser or Playwright on the Workstation can open that URL. A
+  server started with `&` keeps running, but gets no forward and dies when the Sandbox
+  goes idle.
+- **Databases and APIs on the Workstation** (Docker Postgres, MySQL, Redis, another
+  project's API): the ones the project's `.env*` or compose file names, or that sit on
+  a well-known database port, are reachable in the Sandbox at `127.0.0.1:<port>` while
+  they listen on the Workstation (**Local services**, detected on every command; the
+  session-start line lists them). Keep `localhost` URLs as they are. If one the stack
+  needs is missing, ask the user to type `/sandbox use-local <port>`; do not switch the
+  stack to the Workstation.
+- **Services inside the Sandbox** instead: the repository's `.sandboxify.toml` `setup`
+  installs them once per Project sandbox (`apt-get install -y postgresql redis-server`);
+  there is no Docker in the Sandbox.
+- The Sandbox has no `.git`: run git commands as they are (they stay on the
+  Workstation, on the Host list), not inside a `sandboxify run` line.
+- **What cannot run in the Sandbox:** UDP other than DNS is not carried, so WebRTC media
+  (LiveKit rooms, calls) does not work there; nor do local devices or GUI apps. Only
+  those parts go to the Workstation with `SANDBOXIFY_HOST=1`; say which limit applies.
+- If the Sandbox ended between commands (a line says it was replaced, e.g.
+  `idle_timeout`), the next command gets a new one and the tree is pushed again;
+  restart the background servers. The user can lengthen it with
+  `/sandbox idle-timeout <minutes>`.
 
 ## Full mode
 
@@ -77,7 +114,8 @@ The same applies when the hook **denies** a tool call: report the reason to the 
 ## Only the user turns it off
 
 Never turn the integration off or loosen it yourself: do not run `sandboxify mode off`,
-`mode hybrid`/`full`, `allow-host`, `deny-host` or `apply`, and do not edit
+`mode hybrid`/`full`, `allow-host`, `deny-host`, `use-local`, `no-local`, `local-auto`,
+`idle-timeout` or `apply`, and do not edit
 sandboxify's config files under `~/.config/sandboxify/`. Those commands ask the user
 anyway. If the integration is in your way, explain why and suggest the `/sandbox`
 command the user can type. `sandboxify status --project` and `sandboxify diff` are
@@ -88,5 +126,7 @@ read-only and fine to run.
 - `/sandbox` or `/sandbox status`: mode, Project sandbox id and its Node
 - `/sandbox mode [hybrid|full]`, `/sandbox on`, `/sandbox off`
 - `/sandbox allow-host <command>` / `deny-host <command>`: change the Host list
+- `/sandbox use-local <ports>` / `no-local <ports>` / `local-auto on|off`: Local services
+- `/sandbox idle-timeout <minutes>`: the next Project sandbox's Idle timeout
 - `/sandbox diff`, `/sandbox apply`: review and apply Full mode changes to the
   Workstation
