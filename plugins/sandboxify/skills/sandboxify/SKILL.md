@@ -1,6 +1,6 @@
 ---
 name: sandboxify
-description: How shell commands run in this project when the sandboxify plugin is on - auto-routing to the Project sandbox (Hybrid mode), running dev servers, workers, databases and tests in it (Port forwards, Local services, worktrees), Full mode with the sandboxify MCP tools, SANDBOXIFY_HOST=1, exit code 125 (fail closed) and /sandbox. Read it before starting a dev server or a test stack, and when a command was rewritten to `sandboxify run`, failed with exit 125, or was denied by sandboxify.
+description: How shell commands run in this project when the sandboxify plugin is on - auto-routing to the Project sandbox (Hybrid mode), running dev servers, workers, databases and tests in it (Port forwards, Local services, worktrees), Full mode with the sandboxify MCP tools, SANDBOXIFY_HOST=1, exit code 125 (nothing ran) and /sandbox. Read it before starting a dev server or a test stack, and when a command was rewritten to `sandboxify run`, failed with exit 125, or was denied by sandboxify.
 user-invocable: false
 ---
 
@@ -34,7 +34,8 @@ ends, the next command gets a new one. The session-start line tells you the curr
 - If something really must run on the Workstation (for example it needs the user's
   local tools or devices), prefix it with `SANDBOXIFY_HOST=1 `, e.g.
   `SANDBOXIFY_HOST=1 make deploy`. Claude Code's normal permission rules then apply to
-  it, as to any Workstation command. Use this sparingly and say why.
+  it, as to any Workstation command. Use this sparingly and say why. After an exit 125 there is
+  a rule of its own, see below.
 
 ## Running a dev stack (Hybrid mode)
 
@@ -95,12 +96,32 @@ In `/`, the home folder or a temp folder there is no project and no Project sand
 nothing is rewritten, and any Bash command that is not on the Host list asks the user
 first, because it would run on the Workstation. `cd` into the project instead.
 
-## When it fails: exit code 125 means fail closed
+## When it fails: exit code 125 means nothing ran
 
-`sandboxify run` exits with **125** when it could not run the command in the Sandbox
-(the control plane is unreachable, no Node has room, the token is wrong, …). The
-command did **not** run anywhere. This is deliberate: sandboxify never falls back to the
+`sandboxify run` exits with **125** when it could not run the command in the Sandbox (the
+control plane is unreachable, no Node has room, the token is wrong, …). The command did
+**not** run anywhere. What you may do next depends on how its output ends.
+
+**It ends with a line to rerun**, right after this note:
+
+```text
+sandboxify run: to run it on this Workstation instead, not isolated:
+SANDBOXIFY_HOST=1 bun test
+```
+
+There is no Sandbox to be had right now, and the user's settings allow this command on the
 Workstation.
+
+- Run that line with the Bash tool exactly as printed (it may span several lines; keep
+  `run_in_background` if the command had it). Claude Code's own permission rules decide
+  whether the user is asked. If they decline, stop.
+- Tell the user that it ran on their machine, not isolated, and why.
+- It is for that one command. Send the next one the normal way, without the prefix: it goes
+  back to the Sandbox as soon as there is room, and `run` prints a new line if there is not.
+- The project's `setup` has not run on the Workstation, so dependencies may be missing.
+
+**It has no such line:** something needs the user's attention, or they don't want this
+project's commands on the Workstation.
 
 - Do not work around it: no `SANDBOXIFY_HOST=1`, no other shell, no copying the command
   into a script, no switching tools to get it to run on the Workstation.
@@ -111,11 +132,14 @@ Workstation.
 
 The same applies when the hook **denies** a tool call: report the reason to the user.
 
+If `run` exits with **1** and says that the command **may have run**, do not run it again
+before you have checked what it did.
+
 ## Only the user turns it off
 
 Never turn the integration off or loosen it yourself: do not run `sandboxify mode off`,
 `mode hybrid`/`full`, `allow-host`, `deny-host`, `use-local`, `no-local`, `local-auto`,
-`idle-timeout` or `apply`, and do not edit
+`idle-timeout`, `apply` or `sandboxify fallback on|off`, and do not edit
 sandboxify's config files under `~/.config/sandboxify/`. Those commands ask the user
 anyway. If the integration is in your way, explain why and suggest the `/sandbox`
 command the user can type. `sandboxify status --project` and `sandboxify diff` are
@@ -128,5 +152,7 @@ read-only and fine to run.
 - `/sandbox allow-host <command>` / `deny-host <command>`: change the Host list
 - `/sandbox use-local <ports>` / `no-local <ports>` / `local-auto on|off`: Local services
 - `/sandbox idle-timeout <minutes>`: the next Project sandbox's Idle timeout
+- `/sandbox fallback [on|off]`: whether commands may run on the Workstation when no Node
+  can take the Project sandbox
 - `/sandbox diff`, `/sandbox apply`: review and apply Full mode changes to the
   Workstation
