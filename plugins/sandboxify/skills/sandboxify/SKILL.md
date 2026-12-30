@@ -139,7 +139,7 @@ before you have checked what it did.
 
 Never turn the integration off or loosen it yourself: do not run `sandboxify mode off`,
 `mode hybrid`/`full`, `allow-host`, `deny-host`, `use-local`, `no-local`, `local-auto`,
-`idle-timeout`, `apply` or `sandboxify fallback on|off`, and do not edit
+`idle-timeout`, `apply`, `sandboxify fallback on|off` or `sandboxify egress`, and do not edit
 sandboxify's config files under `~/.config/sandboxify/`. Those commands ask the user
 anyway. If the integration is in your way, explain why and suggest the `/sandbox`
 command the user can type. `sandboxify status --project` and `sandboxify diff` are
