@@ -139,7 +139,8 @@ before you have checked what it did.
 
 Never turn the integration off or loosen it yourself: do not run `sandboxify mode off`,
 `mode hybrid`/`full`, `allow-host`, `deny-host`, `use-local`, `no-local`, `local-auto`,
-`idle-timeout`, `apply`, `sandboxify fallback on|off` or `sandboxify egress`, and do not edit
+`auto-setup`, `idle-timeout`, `apply`, `sandboxify fallback on|off`, `sandboxify prepared
+on|off|clear` or `sandboxify egress`, and do not edit
 sandboxify's config files under `~/.config/sandboxify/`. Those commands ask the user
 anyway. If the integration is in your way, explain why and suggest the `/sandbox`
 command the user can type. `sandboxify status --project` and `sandboxify diff` are
@@ -151,7 +152,12 @@ read-only and fine to run.
 - `/sandbox mode [hybrid|full]`, `/sandbox on`, `/sandbox off`
 - `/sandbox allow-host <command>` / `deny-host <command>`: change the Host list
 - `/sandbox use-local <ports>` / `no-local <ports>` / `local-auto on|off`: Local services
-- `/sandbox idle-timeout <minutes>`: the next Project sandbox's Idle timeout
+- `/sandbox auto-setup on|off`: in a project without a `setup` in `.sandboxify.toml`, whether
+  a new Sandbox installs what the lock files name
+- `/sandbox prepared [on|off|clear]`: installed dependencies kept for the project's next
+  Sandbox: what there is, not to keep any, delete them
+- `/sandbox idle-timeout <minutes>`: the next Project sandbox's Idle timeout (5 min by
+  default, 15 min in Full mode)
 - `/sandbox fallback [on|off]`: whether commands may run on the Workstation when no Node
   can take the Project sandbox
 - `/sandbox diff`, `/sandbox apply`: review and apply Full mode changes to the

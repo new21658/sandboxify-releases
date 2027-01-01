@@ -1,5 +1,5 @@
 {
-  "description": "sandboxify: route Bash to the Project sandbox (Hybrid mode), keep the agent in it (Full mode), and report the mode at session start",
+  "description": "sandboxify: route Bash to the Project sandbox (Hybrid mode), keep the agent in it (Full mode), report the mode at session start, and end the Project sandbox after the last session",
   "hooks": {
     "PreToolUse": [
       {
@@ -20,6 +20,16 @@
             "type": "command",
             "command": "sandboxify hook session-start",
             "timeout": 600
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sandboxify hook session-end 2>/dev/null || true"
           }
         ]
       }
